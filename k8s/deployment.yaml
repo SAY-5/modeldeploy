@@ -1,0 +1,33 @@
+# Reference Kubernetes deployment. Bake your image, set the
+# `replicas`, mount your model artifacts, and apply.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: modeldeploy
+  labels: { app: modeldeploy }
+spec:
+  replicas: 3
+  selector: { matchLabels: { app: modeldeploy } }
+  template:
+    metadata: { labels: { app: modeldeploy } }
+    spec:
+      containers:
+        - name: server
+          image: ghcr.io/say-5/modeldeploy:latest
+          ports: [{ containerPort: 8000 }]
+          readinessProbe:
+            httpGet: { path: /status/ranker, port: 8000 }
+            periodSeconds: 5
+          resources:
+            requests: { cpu: "200m", memory: "512Mi" }
+            limits: { cpu: "1", memory: "2Gi" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: modeldeploy
+spec:
+  selector: { app: modeldeploy }
+  ports:
+    - port: 80
+      targetPort: 8000
